@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Consulta y descarga tu certificado del VII Congreso Internacional de Ciencia, Tecnología e Investigación USS 2026.">
+  <title>Consulta de certificados | Congreso USS 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{--navy:#073763;--blue:#0877a9;--gold:#8dc63f;--ink:#263746;--muted:#687887;--line:#dce4eb;--bg:#f4f7f9;--green:#21834a;--red:#b42318}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+    .topbar{height:8px;background:linear-gradient(90deg,var(--navy) 0 72%,var(--gold) 72% 100%)}
+    header{background:var(--navy);color:#fff;padding:34px 20px 42px;text-align:center}
+    .brand{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#d8e5ef;font-weight:700;margin-bottom:12px}
+    h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:0 auto 12px;max-width:850px}
+    .subtitle{font-size:15px;line-height:1.6;color:#dce7ef;margin:0 auto;max-width:720px}
+    main{width:min(760px,calc(100% - 32px));margin:-22px auto 40px;flex:1}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,43,70,.09);padding:30px}
+    .intro{text-align:center;margin-bottom:24px}
+    .intro h2{font-size:21px;color:var(--navy);margin:0 0 8px}.intro h2:after{content:'';display:block;width:54px;height:3px;background:var(--gold);border-radius:3px;margin:12px auto 0}
+    .intro p{font-size:14px;color:var(--muted);margin:0;line-height:1.5}
+    label{display:block;font-size:14px;font-weight:700;margin:0 0 9px;color:var(--navy)}
+    .searchrow{display:flex;gap:10px}
+    input{width:100%;min-width:0;border:1px solid #bdcbd7;border-radius:8px;padding:14px 15px;font-size:17px;letter-spacing:.2px;outline:none;transition:border .2s,box-shadow .2s}
+    .results-wrap{display:none;margin-top:22px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+    .results-caption{padding:11px 14px;background:#f6f8fa;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+    .matches{width:100%;border-collapse:collapse;font-size:14px}
+    .matches th:nth-child(3),.matches td:nth-child(3){min-width:210px}
+    .matches th{background:#e8f0f5;color:var(--navy);text-align:left;padding:11px 12px}
+    .matches td{padding:11px 12px;border-top:1px solid #e5e9ed;vertical-align:middle}
+    .matches tbody tr:nth-child(odd){background:#fafafa}
+    .matches tbody tr:hover{background:#edf6f9}
+    .matches .select-btn{min-height:32px;padding:6px 12px;font-size:12px}
+    .no-matches{padding:18px 14px;color:var(--muted);font-size:13px}
+    input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(8,119,169,.14)}
+    button,.download{border:0;border-radius:8px;background:var(--blue);color:white;padding:0 22px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:49px;white-space:nowrap}
+    button:hover,.download:hover{background:#055b83}
+    button:disabled{opacity:.65;cursor:wait}
+    .hint{font-size:12px;color:var(--muted);margin:9px 0 0}
+    .search-divider{display:flex;align-items:center;gap:12px;margin:22px 0;color:#8794a0;font-size:12px;font-weight:700}
+    .search-divider:before,.search-divider:after{content:"";height:1px;background:var(--line);flex:1}
+    .name-search{position:relative}
+    .suggestions{display:none;position:absolute;z-index:5;top:calc(100% + 5px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 22px rgba(16,43,70,.13);max-height:280px;overflow-y:auto}
+    .suggestion{display:block;width:100%;min-height:0;text-align:left;white-space:normal;background:#fff;color:var(--ink);border:0;border-bottom:1px solid #edf1f4;border-radius:0;padding:12px 14px}
+    .suggestion:last-child{border-bottom:0}
+    .suggestion:hover,.suggestion:focus{background:#edf6f9;color:var(--navy)}
+    .suggestion strong{display:block;font-size:14px}
+    .suggestion small{display:block;color:var(--muted);font-size:12px;margin-top:4px;font-weight:400}
+    .suggestion-empty{padding:13px 14px;color:var(--muted);font-size:13px}
+    .status{display:none;margin-top:18px;padding:13px 15px;border-radius:8px;font-size:14px;line-height:1.5}
+    .status.info{display:block;background:#edf6f9;color:#075d85}
+    .status.error{display:block;background:#fff1f0;color:var(--red)}
+    .status.success{display:block;background:#edf8f1;color:var(--green)}
+    .result{display:none;margin-top:22px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+    .resulthead{background:#f6f8fa;padding:17px 20px;border-bottom:1px solid var(--line)}
+    .resulthead strong{display:block;color:var(--navy);font-size:16px;margin-bottom:4px}
+    .resulthead span{font-size:12px;color:var(--muted)}
+    .details{padding:7px 20px 16px}
+    .detail{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #edf1f4;font-size:14px}
+    .detail:last-child{border-bottom:0}
+    .detail .key{color:var(--muted);flex:0 0 38%}
+    .detail .value{font-weight:700;text-align:right;overflow-wrap:anywhere}
+    .actions{padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:10px}
+    .download{background:var(--green);min-height:45px}
+    .download:hover{background:#12613e}
+    .empty-link{font-size:13px;color:var(--muted);padding:0 20px 20px}
+    footer{text-align:center;padding:20px;color:#778694;font-size:12px;line-height:1.6}
+    @media(max-width:560px){header{padding:28px 17px 38px}.panel{padding:23px 18px}.searchrow{flex-direction:column}.matches{font-size:12px}.matches th,.matches td{padding:9px 7px}.matches .select-btn{padding:5px 7px;font-size:11px}button{width:100%}.detail{flex-direction:column;gap:5px}.detail .value{text-align:left}.actions .download{width:100%}}
+
+    /* Identidad visual basada en la referencia proporcionada */
+    :root{
+      --navy:#073f32;
+      --blue:#00c96b;
+      --gold:#00df78;
+      --ink:#f5fff9;
+      --muted:#b8d8ca;
+      --line:rgba(174,238,205,.20);
+      --bg:#00563f;
+      --green:#00c96b;
+      --red:#ffd2cd;
+    }
+    html{background:#00563f}
+    body{
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(0,190,112,.22), transparent 52%),
+        linear-gradient(135deg,#006044 0%,#004b37 55%,#003f31 100%);
+      color:#f5fff9;
+    }
+    .topbar{height:8px;background:#f2e7d6}
+    header{
+      background:transparent;
+      color:#fff;
+      padding:58px 20px 48px;
+    }
+    .brand{color:#00df78;letter-spacing:1.5px}
+    h1{
+      font-family:Georgia,'Times New Roman',serif;
+      font-weight:500;
+      font-size:clamp(30px,4.2vw,46px);
+      line-height:1.12;
+    }
+    .subtitle{color:#d5f4e4}
+    main{width:min(900px,calc(100% - 32px));margin:-4px auto 42px}
+    .panel{
+      background:rgba(18,111,79,.66);
+      border:1px solid rgba(164,237,195,.20);
+      border-radius:20px;
+      box-shadow:0 18px 48px rgba(0,25,18,.25);
+      padding:32px;
+      backdrop-filter:blur(8px);
+    }
+    .intro h2{color:#fff}
+    .intro h2:after{background:#00df78;height:4px;width:62px}
+    .intro p{color:#c5e5d5}
+    label{color:#00df78}
+    input{
+      background:rgba(255,255,255,.96);
+      color:#183c30;
+      border:1px solid rgba(0,223,120,.42);
+      border-radius:10px;
+    }
+    input::placeholder{color:#748a80}
+    input:focus{border-color:#00df78;box-shadow:0 0 0 3px rgba(0,223,120,.20)}
+    button,.download{
+      background:#00c96b;
+      color:#003e2c;
+      border-radius:999px;
+      font-weight:800;
+      box-shadow:0 5px 14px rgba(0,0,0,.12);
+    }
+    button:hover,.download:hover{background:#18e783;color:#003e2c}
+    .hint{color:#b8d8ca}
+    .results-wrap,.result{
+      border:1px solid rgba(174,238,205,.24);
+      border-radius:12px;
+      background:rgba(0,58,42,.25);
+    }
+    /* Tabla de resultados clara: blanco y tonos suaves de la identidad USS */
+    .results-wrap{
+      background:#fff;
+      border:1px solid #d9e5df;
+      box-shadow:0 5px 16px rgba(0,35,24,.10);
+    }
+    .results-caption{
+      background:#f5f8f6;
+      color:#365b4c;
+      border-bottom:1px solid #dce7e1;
+    }
+    .matches{color:#24483a;background:#fff}
+    .matches th{
+      background:#eaf2ed;
+      color:#075b3e;
+      border-bottom:1px solid #d5e3da;
+    }
+    .matches td{
+      color:#294b3e;
+      border-top:1px solid #e3ebe6;
+    }
+    .matches tbody tr:nth-child(odd){background:#fff}
+    .matches tbody tr:nth-child(even){background:#f3f8f5}
+    .matches tbody tr:hover{background:#e5f5eb}
+    .matches .select-btn{
+      min-height:32px;
+      padding:6px 13px;
+      font-size:12px;
+      background:#00c96b;
+      color:#06432f;
+      border:1px solid #00b961;
+      box-shadow:none;
+    }
+    .matches .select-btn:hover{background:#18e783;color:#003e2c}
+    .no-matches{color:#527264}
+    .status.info{background:rgba(0,223,120,.12);color:#d9ffeb;border:1px solid rgba(0,223,120,.25)}
+    .status.error{background:rgba(255,110,95,.13);color:#ffe1dc;border:1px solid rgba(255,180,170,.25)}
+    .status.success{background:rgba(0,223,120,.13);color:#d9ffeb;border:1px solid rgba(0,223,120,.25)}
+    /* Panel ¡Registro encontrado! con el mismo tratamiento claro de la tabla */
+    .result{
+      background:#fff;
+      color:#294b3e;
+      border:1px solid #d9e5df;
+      border-radius:12px;
+      box-shadow:0 5px 16px rgba(0,35,24,.10);
+      overflow:hidden;
+    }
+    .resulthead{
+      background:#eaf2ed;
+      border-bottom:1px solid #d5e3da;
+      padding:14px 18px;
+    }
+    .resulthead strong{color:#075b3e}
+    .resulthead span{color:#527264}
+    .details{color:#294b3e;background:#fff;padding:8px 18px}
+    .detail{border-bottom:1px solid #e3ebe6;padding:12px 0}
+    .detail:last-child{border-bottom:0}
+    .detail .key{color:#527264}
+    .detail .value{color:#24483a}
+    .empty-link{color:#527264}
+    footer{color:#b8d8ca}
+    @media(max-width:560px){
+      header{padding:42px 17px 34px}
+      .panel{padding:23px 18px}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="topbar"></div>
+  <header>
+    <div class="brand">Universidad Señor de Sipán</div>
+    <h1>Consulta de certificados</h1>
+    <p class="subtitle">VII Congreso Internacional de Ciencia, Tecnología e Investigación USS 2026</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="intro">
+        <h2>Encuentra tu certificado</h2>
+        <p>Busca tu certificado por DNI, nombre o apellido.</p>
+      </div>
+      <div class="searchrow">
+        <input id="busqueda" name="busqueda" type="search" placeholder="Escribe tu DNI, nombre o apellido..." autocomplete="off" aria-label="Buscar certificado por DNI o nombre">
+      </div>
+      <p class="hint">La búsqueda se realizará automáticamente mientras escribes. Puedes ingresar tu DNI completo o solo una parte de tu nombre o apellido.</p>
+      <section id="resultsWrap" class="results-wrap" aria-live="polite">
+        <div id="resultsCaption" class="results-caption"></div>
+        <table class="matches">
+          <thead><tr><th>Participante</th><th>DNI</th><th>Evento</th><th>Certificado</th></tr></thead>
+          <tbody id="matchesBody"></tbody>
+        </table>
+      </section>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <section id="result" class="result" aria-live="polite">
+        <div class="resulthead"><strong>¡Registro encontrado!</strong><span>Verifica tus datos antes de abrir el certificado.</span></div>
+        <div id="details" class="details"></div>
+        <div id="actions" class="actions"></div>
+        <div id="noCertificate" class="empty-link" hidden>El registro fue encontrado, pero no se identificó un enlace de certificado. Comunícate con la organización del congreso.</div>
+      </section>
+    </section>
+  </main>
+  <footer>Vicerrectorado de Investigación · Universidad Señor de Sipán<br>VII Congreso Internacional de Ciencia, Tecnología e Investigación USS 2026</footer>
+
+  <script>
+    // Archivo público de datos alojado en GitHub.
+    const EXCEL_URL = 'https://raw.githubusercontent.com/jdcaramutti/congreso2026/main/Data.xlsx';
+    let registros = [];
+    let columnaDni = '';
+    let columnasNombre = [];
+    let columnasCertificado = [];
+    let columnaEvento = '';
+
+    const $ = id => document.getElementById(id);
+    const normalizarTexto = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normalizarDni = value => String(value ?? '').trim().replace(/\.0$/, '').replace(/\D/g, '');
+    const esUrl = value => /^https?:\/\//i.test(String(value ?? '').trim());
+
+    function detectarColumnas(headers) {
+      const dni = headers.find(h => {
+        const n = normalizarTexto(h);
+        return n === 'dni' || n.includes('dni') || n === 'numerodedocumento' || n === 'documentoidentidad' || n === 'numerodocumento' || n === 'ndocumento' || n === 'docidentidad';
+      });
+      const nombres = headers.filter(h => {
+        const n = normalizarTexto(h);
+        return /(nombre|apellido|participante)/.test(n) && !/(usuario|archivo|certificado|asesor|responsable)/.test(n);
+      });
+      const evento = headers.find(h => {
+        const n = normalizarTexto(h);
+        return /(evento|congreso|nombredeactividad|actividadacademica)/.test(n);
+      });
+      const certs = headers.filter(h => {
+        const n = normalizarTexto(h);
+        return /(certificado|constancia|enlace|link|url|pdf|documento)/.test(n) && n !== normalizarTexto(dni || '');
+      });
+      return { dni, nombres, certs, evento };
+    }
+
+    async function cargarDatos() {
+      mostrarEstado('Cargando la base de datos de participantes…', 'info');
+      try {
+        const response = await fetch(EXCEL_URL, { cache: 'no-store' });
+        if (!response.ok) throw new Error('No se pudo acceder al archivo de datos.');
+        const buffer = await response.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array', cellText: true, cellDates: true });
+        if (!workbook.SheetNames.length) throw new Error('El archivo Excel no contiene hojas.');
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        registros = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+        if (!registros.length) throw new Error('No se encontraron registros en el archivo.');
+        const headers = Object.keys(registros[0]);
+        const detectadas = detectarColumnas(headers);
+        columnaDni = detectadas.dni;
+        columnasNombre = detectadas.nombres;
+        columnasCertificado = detectadas.certs;
+        columnaEvento = detectadas.evento;
+        if (!columnaDni) throw new Error('No se encontró una columna DNI en el Excel. Verifica que el encabezado de la columna se denomine DNI o Número de documento.');
+        if (!columnasNombre.length) console.warn('No se detectó una columna de nombres. La búsqueda por DNI seguirá disponible.');
+        mostrarEstado('Base de datos cargada correctamente. Escribe un DNI, nombre o apellido para encontrar tu certificado.', 'success');
+      } catch (error) {
+        console.error(error);
+        mostrarEstado('No fue posible cargar la base de datos. ' + error.message + ' Intenta nuevamente más tarde o comunícate con la organización.', 'error');
+      }
+    }
+
+    function mostrarEstado(mensaje, tipo) {
+      const el = $('status');
+      el.textContent = mensaje;
+      el.className = 'status ' + tipo;
+    }
+
+    function etiquetaCampo(key) {
+      return String(key).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function esCampoPrivado(key) {
+      return /(correo|email|telefono|celular|direccion|domicilio|clave|password)/i.test(normalizarTexto(key));
+    }
+
+    function buscarCertificados(row) {
+      const enlaces = [];
+      columnasCertificado.forEach(key => {
+        const value = String(row[key] ?? '').trim();
+        if (esUrl(value)) enlaces.push({ label: etiquetaCampo(key), url: value });
+      });
+      // Respaldo: detecta enlaces en otras columnas si el encabezado no menciona certificado.
+      if (!enlaces.length) {
+        Object.entries(row).forEach(([key, value]) => {
+          const text = String(value ?? '').trim();
+          if (esUrl(text) && !/correo|email/i.test(key)) enlaces.push({ label: 'Abrir certificado', url: text });
+        });
+      }
+      return enlaces;
+    }
+
+    function mostrarResultado(row) {
+      const details = $('details');
+      details.replaceChildren();
+      Object.entries(row).forEach(([key, value]) => {
+        if (key === columnaDni || columnasCertificado.includes(key) || esCampoPrivado(key) || value === '') return;
+        const line = document.createElement('div');
+        line.className = 'detail';
+        const k = document.createElement('span'); k.className = 'key'; k.textContent = etiquetaCampo(key);
+        const v = document.createElement('span'); v.className = 'value'; v.textContent = String(value);
+        line.append(k, v); details.append(line);
+      });
+      if (columnaDni) {
+        const dniLine = document.createElement('div'); dniLine.className = 'detail';
+        const dniKey = document.createElement('span'); dniKey.className = 'key'; dniKey.textContent = 'DNI';
+        const dniValue = document.createElement('span'); dniValue.className = 'value'; dniValue.textContent = normalizarDni(row[columnaDni]);
+        dniLine.append(dniKey, dniValue); details.prepend(dniLine);
+      }
+
+      const actions = $('actions'); actions.replaceChildren();
+      const links = buscarCertificados(row);
+      links.forEach((item, index) => {
+        const a = document.createElement('a'); a.className = 'download'; a.href = item.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = links.length > 1 ? 'Abrir ' + item.label : 'Ver / descargar certificado';
+        actions.append(a);
+      });
+      $('noCertificate').hidden = links.length > 0;
+      $('result').style.display = 'block';
+      mostrarEstado('Se encontró el registro del participante.', 'success');
+    }
+
+
+    function nombreRegistro(row) {
+      const campos = columnasNombre
+        .map(key => String(row[key] ?? '').trim())
+        .filter(Boolean);
+      return [...new Set(campos)].join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function eventoRegistro(row) {
+      const valor = columnaEvento ? String(row[columnaEvento] ?? '').trim() : '';
+      return valor || 'VII Congreso Internacional de Ciencia, Tecnología e Investigación USS 2026';
+    }
+
+    function buscarEnRegistros(termino) {
+      const query = String(termino ?? '').trim();
+      const body = $('matchesBody');
+      body.replaceChildren();
+      $('result').style.display = 'none';
+
+      if (query.length < 2) {
+        $('resultsWrap').style.display = 'none';
+        return;
+      }
+      if (!registros.length) {
+        mostrarEstado('La base de datos aún no está disponible. Espera unos segundos y vuelve a intentarlo.', 'error');
+        $('resultsWrap').style.display = 'none';
+        return;
+      }
+
+      const esBusquedaDni = /^[\d\s.-]+$/.test(query);
+      const dniQuery = normalizarDni(query);
+      const tokens = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .split(/\s+/).filter(Boolean);
+
+      const encontrados = registros.filter(row => {
+        if (esBusquedaDni) {
+          return columnaDni && normalizarDni(row[columnaDni]).includes(dniQuery);
+        }
+        const nombre = nombreRegistro(row).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        return tokens.every(token => nombre.includes(token));
+      }).slice(0, 100);
+
+      $('resultsCaption').textContent = encontrados.length
+        ? `${encontrados.length} coincidencia(s) encontrada(s). Selecciona tu registro para ver el certificado.`
+        : 'No se encontraron coincidencias. Verifica los datos ingresados.';
+
+      if (!encontrados.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.className = 'no-matches';
+        td.textContent = 'No encontramos participantes con esos datos.';
+        tr.append(td);
+        body.append(tr);
+      } else {
+        encontrados.forEach(row => {
+          const tr = document.createElement('tr');
+          const name = document.createElement('td');
+          name.textContent = nombreRegistro(row) || 'Participante';
+          const dni = document.createElement('td');
+          dni.textContent = columnaDni ? normalizarDni(row[columnaDni]) : '—';
+          const evento = document.createElement('td');
+          evento.textContent = eventoRegistro(row);
+          const action = document.createElement('td');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'select-btn';
+          button.textContent = 'Ver certificado';
+          button.addEventListener('click', () => {
+            mostrarResultado(row);
+            $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+          action.append(button);
+          tr.append(name, dni, evento, action);
+          body.append(tr);
+        });
+      }
+      $('resultsWrap').style.display = 'block';
+    }
+
+    $('busqueda').addEventListener('input', event => {
+      $('status').className = 'status';
+      buscarEnRegistros(event.target.value);
+    });
+
+    cargarDatos();
+  </script>
+</body>
+</html>
